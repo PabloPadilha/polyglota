@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>Polyglota</title>
+<meta name="claude:search" content="Polyglota é um mini app de idiomas para celular. Ensina inglês, francês e russo pela fônica: alfabeto e sons, depois sílabas e combinações, depois textos e músicas reais. Dá para anotar palavras com pronúncia, tradução e contexto, ouvir a voz do aparelho e sincronizar com o Google Drive. Visual escuro e simples, parecido com um caderno de estudos.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--bd:#334155;--tx:#e2e8f0;--mut:#94a3b8;--ac:#38bdf8;--ok:#22c55e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(64px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--bd);background:var(--card);border-radius:10px;padding:8px 12px}
+header{padding:12px 14px 4px}
+h1{margin:0 0 8px;font-size:20px}
+main{padding:6px 14px 20px;max-width:760px;margin:auto}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chip{border-radius:20px;padding:6px 14px}
+.chip.on{background:var(--c,var(--ac));border-color:var(--c,var(--ac));color:#fff;font-weight:600}
+.stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin:8px 0}
+.stages button{font-size:13px;padding:8px 4px}
+.stages button.on{border-color:var(--ac);color:var(--ac)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px}
+.card.done{border-color:var(--ok)}
+.card.wide{grid-column:1/-1}
+.top{display:flex;justify-content:space-between;align-items:center}
+.g{font-size:28px;font-weight:700;cursor:pointer;color:var(--c)}
+.p{color:var(--mut);font-size:13px;margin:2px 0 6px}
+.exs{display:flex;flex-direction:column;gap:4px}
+.exrow{display:flex;gap:4px}
+.ex{flex:1;text-align:left;padding:6px 8px;font-size:15px;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline}
+.ex i{color:var(--ac);font-size:13px}
+.ex small{color:var(--mut);width:100%}
+.add{padding:0 10px}
+h3{margin:14px 0 6px;font-size:15px;color:var(--mut)}
+.grid{display:grid;gap:4px;margin:4px 0 10px;text-align:center}
+.grid b{align-self:center;font-size:18px}
+.syl{padding:6px 2px;font-size:17px}
+.syl small{display:block;color:var(--ac);font-size:11px}
+textarea,input,select{width:100%;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:9px}
+textarea{min-height:90px;resize:none}
+.primary{background:var(--ac);color:#0f172a;border-color:var(--ac);font-weight:600}
+.danger{color:#f87171;border-color:#7f1d1d}
+#out{margin-top:10px;line-height:2}
+.line{margin:0 0 4px}
+.tok{padding:2px 4px;border-radius:6px;cursor:pointer;background:#0b1220;margin-right:2px;display:inline-block;line-height:1.3}
+.tok.known{background:#14532d}
+.note{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--c);border-radius:10px;padding:10px;margin:8px 0;display:flex;gap:8px}
+.note .b{flex:1;min-width:0;cursor:pointer}
+.note .w{font-size:18px;font-weight:600}
+.note .pp{color:var(--ac)}
+.note .x{color:var(--mut);font-size:13px;margin-top:4px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0b1220;border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;background:none;padding:14px 4px;color:var(--mut)}
+nav button.on{color:var(--ac);font-weight:600}
+#modal{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:5}
+#modal.show,#cmodal.show{display:flex}
+#cmodal{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:5}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:14px;max-height:92vh;overflow:auto;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.sheet label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
+.row{display:flex;gap:8px;margin-top:12px}
+.row button{flex:1}
+.inl{display:flex;gap:6px}.inl button{white-space:nowrap}
+.fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));width:52px;height:52px;border-radius:50%;font-size:26px;padding:0;background:var(--ac);color:#0f172a;border:0}
+.msg{color:var(--mut);font-size:13px;margin:8px 0;white-space:pre-wrap}
+.empty{color:var(--mut);text-align:center;padding:30px 0}
+details.les{background:#162033;border:1px solid var(--bd);border-radius:12px;margin:8px 0;padding:0 10px}
+details.les>summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:8px}
+details.les>summary::-webkit-details-marker{display:none}
+details.les[open]>summary{color:var(--ac)}
+.lat{color:var(--ac);font-size:14px;font-weight:500;margin-left:4px}
+.addl{font-size:13px;padding:6px 10px;margin:0 0 8px}
+.edc{padding:2px 8px;font-size:14px;color:var(--mut)}
+.lk{background:var(--card);border:1px solid var(--ac);border-radius:12px;padding:12px;margin:10px 0}
+.lk .w{font-size:22px;font-weight:700}
+.ld{color:var(--mut);font-size:13px;margin:0 0 8px}
+.cards{margin-bottom:10px}
+.sylrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0}
+.sylrow .syl{font-size:22px;padding:10px 2px}
+.trl{color:var(--mut);font-size:14px;font-style:italic;margin:0 0 10px}
+#tst{color:var(--mut);font-size:13px;margin:6px 0}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));background:#7c2d12;color:#fff;border-radius:12px;padding:10px 12px;font-size:14px;display:none;z-index:9}
+#toast.show{display:block}
+.vrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--bd);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header style="display:flex;justify-content:space-between;align-items:center"><h1>Polyglota</h1><button id="hsync" title="Sincronizar com o Drive">⟳ Drive</button></header>
+<main id="app"></main>
+<nav>
+  <button data-v="learn">Aprender</button>
+  <button data-v="notes">Dicionário</button>
+  <button data-v="set">Ajustes</button>
+</nav>
+<div id="toast"></div>
+<div id="cmodal"><div class="sheet">
+  <h3 id="cmt" style="margin-top:0;color:var(--tx)">Adicionar na lição</h3>
+  <label>Letra, grupo ou regra</label><input id="cg" autocomplete="off" placeholder="ex.: th, sh, ough">
+  <label>Como soa (em português)</label><input id="cp" autocomplete="off" placeholder="ex.: língua entre os dentes">
+  <label>Exemplos (um por linha: palavra = tradução)</label><textarea id="cx" placeholder="think = pensar&#10;three = três"></textarea>
+  <div class="row"><button id="cc">Cancelar</button><button id="cd" class="danger">Excluir</button><button id="cs" class="primary">Salvar</button></div>
+</div></div>
+<div id="modal"><div class="sheet">
+  <h3 id="mt" style="margin-top:0;color:var(--tx)">Nota</h3>
+  <label>Idioma</label><select id="fl"></select>
+  <label>Como escreve</label><input id="fw" autocomplete="off">
+  <label>Como se fala</label><div class="inl"><input id="fp" autocomplete="off"><button id="ftr">Aa→</button><button id="fsay">🔊</button></div>
+  <label>Tradução</label><input id="ft" autocomplete="off">
+  <label>Contexto (música, filme, trecho)</label><textarea id="fx"></textarea>
+  <div class="row"><button id="fc">Cancelar</button><button id="fd" class="danger">Excluir</button><button id="fs" class="primary">Salvar</button></div>
+</div></div>
+
+<script>
+const LANGS={ru:{n:'Russo',v:'ru-RU',c:'#ef4444'},fr:{n:'Francês',v:'fr-FR',c:'#a855f7'},en:{n:'Inglês',v:'en-US',c:'#3b82f6'}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- dados do usuário ---------- */
+function load(){try{const j=JSON.parse(localStorage.getItem('polyglota-v1'));if(j&&j.items)return{items:j.items,del:j.del||[],upd:j.upd||0,prog:j.prog||{},cust:j.cust||[],ph:j.ph||[]}}catch(e){}return{items:[],del:[],upd:0,prog:{},cust:[],ph:[]}}
+let S=load();
+function save(){S.upd=Date.now();try{localStorage.setItem('polyglota-v1',JSON.stringify(S))}catch(e){}}
+let cfg={};try{cfg=JSON.parse(localStorage.getItem('polyglota-cfg')||'{}')}catch(e){}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+/* ---------- voz e transliteração ---------- */
+const CY={а:'a',б:'b',в:'v',г:'g',д:'d',е:'ye',ё:'yo',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'shch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
+function tr(s){return[...String(s).replace(/́/g,'')].map(ch=>{const lo=ch.toLowerCase();if(!Object.prototype.hasOwnProperty.call(CY,lo))return ch;const r=CY[lo];return ch!==lo?r.charAt(0).toUpperCase()+r.slice(1):r}).join('')}
+
+/* ---------- conteúdo da trilha ---------- */
+const RU=[
+['А','а','"a" (como em "pata")','мама','mãe'],['Б','б','"b" (como em "bola")','банк','banco'],
+['В','в','"v" (como em "vaca")','вода','água'],['Г','г','"g" (como em "gato")','город','cidade'],
+['Д','д','"d" (como em "dado")','дом','casa'],['Е','е','"iê" (ye)','нет','não'],
+['Ё','ё','"iô" (yo), sempre tônica','мёд','mel'],['Ж','ж','"j" de "já", mais chiado (zh)','жена','esposa'],
+['З','з','"z" (como em "zero")','зима','inverno'],['И','и','"i" (como em "li")','мир','paz, mundo'],
+['Й','й','"i" curto, semivogal (y)','мой','meu'],['К','к','"k" (como em "casa")','кот','gato'],
+['Л','л','"l" (como em "lua")','лампа','lâmpada'],['М','м','"m" (como em "mala")','море','mar'],
+['Н','н','"n" (como em "nada")','нос','nariz'],['О','о','"o" (sem acento soa "a" fraco)','окно','janela'],
+['П','п','"p" (como em "pato")','папа','pai'],['Р','р','"r" vibrante (como em "caro")','рука','mão'],
+['С','с','"s" (como em "sapo")','сок','suco'],['Т','т','"t" (como em "tato")','там','lá'],
+['У','у','"u" (como em "uva")','утро','manhã'],['Ф','ф','"f" (como em "faca")','фото','foto'],
+['Х','х','"rr" suave, soprado (kh)','хлеб','pão'],['Ц','ц','"ts" (como em "tsé-tsé")','цирк','circo'],
+['Ч','ч','"tch" (como em "tchau")','чай','chá'],['Ш','ш','"x" de "xá" (sh)','школа','escola'],
+['Щ','щ','"xtch" (shch), chiado longo','борщ','sopa borscht'],['Ъ','ъ','sinal duro: sem som, separa','объект','objeto'],
+['Ы','ы','"i" grave, de garganta (y)','мы','nós'],['Ь','ь','sinal suave: sem som, amolece','соль','sal'],
+['Э','э','"é" (como em "pé")','это','isto'],['Ю','ю','"iu" (yu)','юг','sul'],['Я','я','"ia" (ya)','я','eu']
+].map(r=>({g:r[0]+r[1],p:r[2],say:r[1],ex:[[r[3],r[4]]]}));
+
+const RU_CONS=['б','в','г','д','к','л','м','н','п','р','с','т'];
+const RU_HARD=['а','э','ы','о','у'], RU_SOFT=['я','е','и','ё','ю'];
+const RU_RULES=[
+{g:'ь',p:'amolece a consoante anterior, não tem som',ex:[['соль','sal'],['день','dia']]},
+{g:'ъ',p:'separa consoante e vogal, não tem som',ex:[['объект','objeto']]},
+{g:'о sem acento',p:'soa "a" fraco',ex:[['молоко','leite'],['хорошо','bem']]},
+{g:'б в г д ж з no fim',p:'ensurdecem: б→p, в→f, г→k, д→t, ж→sh, з→s',ex:[['хлеб','pão'],['друг','amigo'],['год','ano']]},
+{g:'жи ши',p:'sempre com "и" (soa "ы")',ex:[['жизнь','vida'],['машина','carro']]},
+{g:'Acento tônico',p:'a vogal tônica é mais longa; as outras reduzem',ex:[['вода́','água'],['молоко́','leite']]}
+];
+
+const AL_FR=[['a','a','avion','avião'],['b','bê','bonjour','bom dia'],['c','cê','café','café'],['d','dê','deux','dois'],['e','"e" fraco','école','escola'],['f','éf','fille','filha'],['g','jê','gare','estação'],['h','ach (mudo nas palavras)','hôtel','hotel'],['i','i','idée','ideia'],['j','ji','jour','dia'],['k','ka','kilo','quilo'],['l','él','lune','lua'],['m','ém','merci','obrigado'],['n','én','nuit','noite'],['o','ô','orange','laranja'],['p','pê','pain','pão'],['q','ku','quoi','o quê'],['r','ér (gutural)','rouge','vermelho'],['s','és','soleil','sol'],['t','tê','temps','tempo'],['u','u (lábios em "u", língua em "i")','une','uma'],['v','vê','voiture','carro'],['w','dublevê','week-end','fim de semana'],['x','iks','xylophone','xilofone'],['y','i grec','yoga','ioga'],['z','zéd','zéro','zero']]
+.map(r=>({g:r[0].toUpperCase()+r[0],p:r[1],say:r[0],ex:[[r[2],r[3]]]}));
+const AL_EN=[['a','êi','apple','maçã'],['b','bi','book','livro'],['c','si','cat','gato'],['d','di','dog','cachorro'],['e','i','egg','ovo'],['f','éf','fish','peixe'],['g','dji','go','ir'],['h','êitch','house','casa'],['i','ai','ice','gelo'],['j','djêi','juice','suco'],['k','kêi','key','chave'],['l','él','love','amor'],['m','ém','moon','lua'],['n','én','name','nome'],['o','ou','orange','laranja'],['p','pi','pen','caneta'],['q','kiu','queen','rainha'],['r','ar','red','vermelho'],['s','és','sun','sol'],['t','ti','time','tempo'],['u','iu','up','para cima'],['v','vi','voice','voz'],['w','dâbliu','water','água'],['x','éks','box','caixa'],['y','uai','yes','sim'],['z','zi','zoo','zoológico']]
+.map(r=>({g:r[0].toUpperCase()+r[0],p:r[1],say:r[0],ex:[[r[2],r[3]]]}));
+
+const FR=[
+{g:'ou',p:'"u" (como em "uva")',ex:[['nous','nós'],['pour','para']]},
+{g:'u',p:'"i" com lábios em "u" (não existe no português)',ex:[['tu','você'],['rue','rua']]},
+{g:'eau / au',p:'"ô" fechado',ex:[['eau','água'],['beau','bonito']]},
+{g:'oi',p:'"uá"',ex:[['moi','eu'],['voir','ver']]},
+{g:'ai / ei',p:'"é"',ex:[['mais','mas'],['seize','dezesseis']]},
+{g:'eu / œu',p:'"ê" com lábios arredondados',ex:[['peu','pouco'],['deux','dois']]},
+{g:'ch',p:'"x" (como em "xá")',ex:[['chat','gato'],['chose','coisa']]},
+{g:'j / ge / gi',p:'"j" (como em "já")',ex:[['je','eu'],['jour','dia']]},
+{g:'gn',p:'"nh"',ex:[['montagne','montanha'],['gagner','ganhar']]},
+{g:'qu',p:'"k"',ex:[['que','que'],['qui','quem']]},
+{g:'ç',p:'"s" (cê-cedilha)',ex:[['français','francês'],['garçon','garoto']]},
+{g:'r',p:'"rr" gutural, no fundo da garganta',ex:[['rouge','vermelho'],['merci','obrigado']]},
+{g:'on / om',p:'nasal "õ"',ex:[['bon','bom'],['nom','nome']]},
+{g:'an / en',p:'nasal "ã"',ex:[['dans','em'],['enfant','criança']]},
+{g:'in / ain / ein',p:'nasal "ẽ"',ex:[['vin','vinho'],['pain','pão']]},
+{g:'un',p:'nasal "ũ" (parecido com "ẽ")',ex:[['un','um'],['lundi','segunda']]},
+{g:'ill',p:'"ii" (como "ia")',ex:[['fille','filha'],['famille','família']]},
+{g:'é / è / ê',p:'é = "ê" fechado; è e ê = "é" aberto',ex:[['été','verão'],['père','pai'],['fête','festa']]},
+{g:'h',p:'nunca soa',ex:[['homme','homem'],['hôtel','hotel']]},
+{g:'consoante final',p:'quase sempre muda (exceto c, r, f, l)',ex:[['petit','pequeno'],['trop','demais'],['vous','vocês']]},
+{g:'liaison',p:'a consoante final muda soa antes de vogal',ex:[['les amis','os amigos'],['vous avez','vocês têm']]}
+];
+const EN=[
+{g:'th (fraco)',p:'língua entre os dentes, "s" soprado',ex:[['think','pensar'],['three','três']]},
+{g:'th (forte)',p:'língua entre os dentes, "z" vibrado',ex:[['this','isto'],['mother','mãe']]},
+{g:'sh',p:'"x" (como em "xá")',ex:[['she','ela'],['fish','peixe']]},
+{g:'ch',p:'"tch"',ex:[['chair','cadeira'],['teacher','professor']]},
+{g:'ee / ea',p:'"i" longo',ex:[['see','ver'],['eat','comer']]},
+{g:'oo',p:'"u" longo ou curto',ex:[['food','comida'],['book','livro']]},
+{g:'ow / ou',p:'"au" (às vezes "ôu")',ex:[['now','agora'],['out','fora'],['know','saber']]},
+{g:'igh',p:'"ai", o gh é mudo',ex:[['night','noite'],['light','luz']]},
+{g:'e mudo (a_e, i_e, o_e)',p:'o e final não soa e alonga a vogal: make = "mêik"',ex:[['make','fazer'],['like','gostar'],['home','casa']]},
+{g:'tion / sion',p:'"chân"',ex:[['action','ação'],['vision','visão']]},
+{g:'ph',p:'"f"',ex:[['phone','telefone'],['photo','foto']]},
+{g:'kn / wr',p:'primeira letra muda',ex:[['know','saber'],['write','escrever']]},
+{g:'a',p:'"êi", "é" ou "a" fraco, depende da palavra',ex:[['name','nome'],['cat','gato'],['about','sobre']]},
+{g:'-ed (passado)',p:'soa "t", "d" ou "id"',ex:[['walked','caminhou'],['played','jogou'],['wanted','quis']]},
+{g:'ough (irregular)',p:'cada palavra soa diferente, decore uma a uma',ex:[['though','embora'],['through','através'],['enough','suficiente'],['cough','tosse']]},
+{g:'schwa (ə)',p:'vogal átona fraca, quase muda',ex:[['banana','banana'],['the','o, a']]}
+];
+RU.forEach(c=>{const lo=c.g[1];c.lat=lo==='ъ'?'-':lo==='ь'?"'":(CY[lo]||'').toUpperCase()});
+const STG=['Alfabeto','Sons e combinações','Textos e músicas','Banco de frases'];
+
+/* nomes das letras (o que a voz realmente fala) */
+const NM_RU=['а','бэ','вэ','гэ','дэ','йэ','йо','жэ','зэ','и','и краткое','ка','эль','эм','эн','о','пэ','эр','эс','тэ','у','эф','ха','цэ','че','ша','ща','твёрдый знак','ы','мягкий знак','э','ю','я'];
+const NM_FR=['a','bé','cé','dé','e','effe','gé','ache','i','ji','ka','elle','emme','enne','o','pé','ku','erre','esse','té','u','vé','double vé','ixe','i grec','zède'];
+const NM_EN=['ay','bee','see','dee','ee','eff','gee','aitch','eye','jay','kay','ell','em','en','oh','pee','cue','are','ess','tee','you','vee','double you','ex','why','zee'];
+RU.forEach((c,i)=>c.say=NM_RU[i]);AL_FR.forEach((c,i)=>c.say=NM_FR[i]);AL_EN.forEach((c,i)=>c.say=NM_EN[i]);
+
+const pick=(arr,gs)=>gs.map(g=>arr.find(c=>c.g===g)).filter(Boolean);
+const LESSONS={
+ru:[
+ {t:'Vogais: dura e suave',d:'Cada vogal tem um par. A suave é a dura com um "i" na frente (a → ia) e amolece a consoante antes dela.',items:[
+  {g:'а · я',say:'а, я',p:'а = "a"   ·   я = "ia"',ex:[['мама','mãe'],['яблоко','maçã']]},
+  {g:'э · е',say:'э, е',p:'э = "é"   ·   е = "iê"',ex:[['это','isto'],['нет','não']]},
+  {g:'ы · и',say:'ы, и',p:'ы = "i" grave   ·   и = "i"',ex:[['мы','nós'],['мир','mundo']]},
+  {g:'о · ё',say:'о, ё',p:'о = "o"   ·   ё = "iô"',ex:[['он','ele'],['мёд','mel']]},
+  {g:'у · ю',say:'у, ю',p:'у = "u"   ·   ю = "iu"',ex:[['утро','manhã'],['юг','sul']]}]},
+ {t:'Sílabas: consoante + vogal',d:'Escolha uma consoante e toque nas sílabas. Linha de cima: vogais duras. Linha de baixo: vogais suaves.',syl:true},
+ {t:'Das sílabas às palavras',d:'Leia sílaba por sílaba e junte. Toque para ouvir a palavra inteira.',items:[
+  {g:'ма · ма',say:'мама',p:'ma · ma',ex:[['мама','mãe']]},
+  {g:'па · па',say:'папа',p:'pa · pa',ex:[['папа','pai']]},
+  {g:'во · да',say:'вода',p:'vo · da',ex:[['вода','água']]},
+  {g:'ру · ка',say:'рука',p:'ru · ka',ex:[['рука','mão']]},
+  {g:'кош · ка',say:'кошка',p:'kosh · ka',ex:[['кошка','gata']]},
+  {g:'кни · га',say:'книга',p:'kni · ga',ex:[['книга','livro']]}]},
+ {t:'Sinais ь e ъ',d:'Não têm som próprio. Só mudam a leitura da letra vizinha.',items:pick(RU_RULES,['ь','ъ'])},
+ {t:'Pronúncia que muda',d:'O russo escreve de um jeito e, às vezes, fala de outro.',items:pick(RU_RULES,['о sem acento','б в г д ж з no fim','жи ши','Acento tônico'])}
+],
+fr:[
+ {t:'Vogais com som novo',d:'Sons que não existem no português. Ouça bastante.',items:pick(FR,['u','eu / œu','ou','oi','eau / au','ai / ei','é / è / ê'])},
+ {t:'Vogais nasais',d:'O ar sai também pelo nariz, sem pronunciar o "n" final.',items:pick(FR,['on / om','an / en','in / ain / ein','un'])},
+ {t:'Consoantes diferentes',d:'Letras e grupos que soam diferente do português.',items:pick(FR,['ch','j / ge / gi','gn','qu','ç','r','ill'])},
+ {t:'Letras mudas e ligação',d:'Muita letra escrita não é falada.',items:pick(FR,['h','consoante final','liaison'])}
+],
+en:[
+ {t:'Consoantes que mudam',d:'Grupos de letras com som próprio.',items:pick(EN,['th (fraco)','th (forte)','sh','ch','ph','kn / wr'])},
+ {t:'Vogais longas e ditongos',d:'Duas letras viram um som só.',items:pick(EN,['ee / ea','oo','igh','e mudo (a_e, i_e, o_e)','ow / ou'])},
+ {t:'Terminações',d:'Finais de palavra que se repetem muito.',items:pick(EN,['tion / sion','-ed (passado)'])},
+ {t:'Irregulares',d:'Aqui a fônica falha: aprenda a palavra inteira ouvindo.',items:pick(EN,['a','ough (irregular)','schwa (ə)'])}
+]};
+
+/* ---------- voz ---------- */
+let VOICES=[],TTS=null,SAMPLE=null,TT=0;
+function loadV(){try{VOICES=speechSynthesis.getVoices()||[]}catch(e){}}
+loadV();try{speechSynthesis.onvoiceschanged=loadV}catch(e){}
+const voiceFor=l=>{const want=LANGS[l].v.toLowerCase(),p=want.slice(0,2);const n=v=>(v.lang||'').toLowerCase().replace('_','-');return VOICES.find(v=>n(v)===want)||VOICES.find(v=>n(v).startsWith(p))};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(TT);TT=setTimeout(()=>t.classList.remove('show'),7000)}
+async function say(t,l){
+  t=String(t).replace(/́/g,'');
+  const v=voiceFor(l);
+  if(v){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=.85;speechSynthesis.speak(u);return}catch(e){}}
+  if(TTS){try{await TTS.speak(t,{language:LANGS[l].v,rate:.9});return}catch(e){if(e&&e.code==='busy')return}}
+  toast('Este aparelho não tem voz de '+LANGS[l].n+'. Instale em Configurações > Hora e idioma > Fala > Adicionar vozes (Windows) ou em Saída de texto para voz (Android).');
+}
+(async()=>{try{if(window.claude&&claude.use){TTS=await claude.use('tts');SAMPLE=await claude.use('sample')}}catch(e){}})();
+
+/* ---------- interface ---------- */
+let V='learn',L='ru',ST=1,NF='all',Q='',SYC='м',READ={ru:'',fr:'',en:''};
+let LAST={};try{LAST=JSON.parse(localStorage.getItem('polyglota-last')||'{}')}catch(e){}
+const saveLast=()=>{try{localStorage.setItem('polyglota-last',JSON.stringify(LAST))}catch(e){}};
+const color=l=>LANGS[l].c;
+const WRE=/[\p{L}][\p{L}'’\-]*/gu;
+const findItem=(l,w)=>S.items.find(i=>i.l===l&&i.w.toLowerCase()===String(w).toLowerCase());
+
+function card(c,l,cid){
+  return `<div class="card" style="--c:${color(l)}">
+  <div class="top"><div><span class="g" data-say="${esc(c.say||c.g)}" data-l="${l}">${esc(c.g)}</span>${c.lat?`<span class="lat">(${esc(c.lat)})</span>`:''}</div>${cid?`<button class="edc" data-editc="${cid}" title="Editar">✎</button>`:''}</div>
+  <div class="p">${esc(c.p)}</div>
+  <div class="exs">${c.ex.map(e=>`<div class="exrow"><button class="ex" data-say="${esc(e[0])}" data-l="${l}">🔊 ${esc(e[0])}${l==='ru'?' <i>'+esc(tr(e[0]))+'</i>':''}<small>${esc(e[1])}</small></button><button class="add" data-w="${esc(e[0])}" data-t="${esc(e[1])}" data-l="${l}" title="Salvar no dicionário">＋</button></div>`).join('')}</div></div>`;
+}
+const CONS=['б','в','г','д','ж','з','к','л','м','н','п','р','с','т','ф','х','ц','ч','ш','щ'];
+const sylBtn=x=>`<button class="syl" data-say="${x}" data-l="ru">${x}<small>${tr(x)}</small></button>`;
+function sylBox(){
+  return `<div class="chips">${CONS.map(x=>`<button class="chip ${x===SYC?'on':''}" data-syc="${x}" style="--c:#ef4444">${x}</button>`).join('')}</div>
+  <div class="sylrow">${RU_HARD.map(v=>sylBtn(SYC+v)).join('')}</div><div class="sylrow">${RU_SOFT.map(v=>sylBtn(SYC+v)).join('')}</div>`;
+}
+function vStage2(){
+  return LESSONS[L].map((le,i)=>{
+    const mine=(S.cust||[]).filter(x=>x.l===L&&x.ls===i);
+    return `<details class="les" ${i===0?'open':''}><summary><span>${i+1}. ${esc(le.t)}</span></summary><div class="ld">${esc(le.d)}</div>
+    ${le.syl?`<div id="sylbox">${sylBox()}</div>`:''}
+    <div class="cards">${(le.items||[]).map(c=>card(c,L)).join('')}${mine.map(c=>card(c,L,c.id)).join('')}</div>
+    <button class="addl" data-addl="${i}">＋ Adicionar nesta lição</button></details>`;
+  }).join('');
+}
+function vLearn(){
+  let h=`<div class="chips">${Object.keys(LANGS).map(l=>`<button class="chip ${l===L?'on':''}" data-lang="${l}" style="--c:${color(l)}">${LANGS[l].n}</button>`).join('')}</div>
+  <div class="stages">${STG.map((s,i)=>`<button data-st="${i+1}" class="${ST===i+1?'on':''}">${i+1}. ${s}</button>`).join('')}</div>`;
+  if(ST===4)return h+vPhrases();
+  if(ST===3){
+    h+=`<div class="msg">Cole a letra de uma música ou um trecho em ${LANGS[L].n}. Cada linha vem traduzida. Toque numa palavra para ver a tradução; ela só vai para Minhas palavras se você salvar. Verde = já salva.</div>
+    <textarea id="txt" placeholder="Cole o texto aqui">${esc(READ[L])}</textarea>
+    <div class="row"><button class="primary" id="brk">Quebrar e traduzir</button></div><div id="tst"></div><div id="out"></div>`;
+    return h;
+  }
+  if(ST===2){h+=vStage2();return h}
+  const cs=L==='ru'?RU:L==='fr'?AL_FR:AL_EN;
+  h+=`<div class="cards">${cs.map(c=>card(c,L)).join('')}</div>`;
+  return h;
+}
+let DM='dict',DL='en',DQ='',DREV=false,DN=60,DICT={};
+const fold=x=>String(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function vNotes(){
+  return `<div class="stages"><button data-dm="dict" class="${DM==='dict'?'on':''}">Dicionário</button><button data-dm="saved" class="${DM==='saved'?'on':''}">Minhas palavras (${S.items.length})</button></div>`+(DM==='dict'?vDict():vSaved());
+}
+function vSaved(){
+  return `<div class="chips"><button class="chip ${NF==='all'?'on':''}" data-nf="all">Todos</button>${Object.keys(LANGS).map(l=>`<button class="chip ${NF===l?'on':''}" data-nf="${l}" style="--c:${color(l)}">${LANGS[l].n}</button>`).join('')}</div>
+  <input id="q" placeholder="Buscar nas palavras salvas" value="${esc(Q)}" autocomplete="off"><div id="nl"></div><button class="fab" id="newnote">＋</button>`;
+}
+function vDict(){
+  return `<div class="chips">${Object.keys(LANGS).map(l=>`<button class="chip ${DL===l?'on':''}" data-dl="${l}" style="--c:${color(l)}">${LANGS[l].n}</button>`).join('')}</div>
+  <div class="inl"><input id="dq" placeholder="${DREV?'Buscar em português':'Buscar em '+LANGS[DL].n}" value="${esc(DQ)}" autocomplete="off" autocapitalize="off"><button data-rev="1">${DREV?'PT → '+LANGS[DL].n:LANGS[DL].n+' → PT'}</button></div>
+  <div id="lk">${LKR?lkHTML():''}</div><div id="dl"></div>`;
+}
+function loadDict(l){
+  return new Promise((ok,no)=>{
+    if(DICT[l])return ok();
+    const done=()=>{DICT[l]=window.DICTS[l].map(a=>({w:a[0],i:a[1],c:a[2],t:a[3],k:fold(a[0]),tk:fold(a[3])}));ok()};
+    if(window.DICTS&&window.DICTS[l])return done();
+    const s=document.createElement('script');s.src='dict-'+l+'.js';
+    s.onload=done;s.onerror=()=>no(new Error('arquivo dict-'+l+'.js não encontrado ao lado do index.html'));
+    document.head.appendChild(s);
+  });
+}
+async function initDict(){
+  const box=$('#dl');if(!box)return;
+  if(!DICT[DL]){
+    box.innerHTML='<div class="msg">Carregando dicionário...</div>';
+    try{await loadDict(DL)}catch(e){const b=$('#dl');if(b)b.innerHTML='<div class="msg">Não consegui carregar o dicionário ('+esc(e.message||e)+').</div>';return}
+  }
+  fillDict();
+}
+function dictResults(){
+  const d=DICT[DL],q=fold(DQ.trim());
+  if(!q)return d;
+  if(DREV)return d.filter(e=>e.tk.includes(q));
+  const pre=[],inc=[];
+  for(const e of d){if(e.k.startsWith(q))pre.push(e);else if(inc.length<300&&e.k.includes(q))inc.push(e)}
+  return pre.concat(inc);
+}
+function entryHTML(e){
+  const pr=DL==='ru'?tr(e.w):(e.i?'/'+e.i+'/':'');
+  return `<div class="note" style="--c:${color(DL)}"><div class="b"><div class="w">${esc(e.w)} <span class="pp">${esc(pr)}</span></div>${e.c?`<div class="x" style="margin:0 0 2px">${esc(e.c)}</div>`:''}<div>${esc(e.t)}</div></div><button data-say="${esc(e.w)}" data-l="${DL}">🔊</button><button class="add" data-w="${esc(e.w)}" data-t="${esc(e.t)}" data-l="${DL}" title="Salvar em Minhas palavras">＋</button></div>`;
+}
+function fillDict(){
+  const box=$('#dl');if(!box||!DICT[DL])return;
+  const r=dictResults(),shown=r.slice(0,DN);
+  box.innerHTML=`<div class="msg">${r.length.toLocaleString('pt-BR')} entradas${DQ.trim()?'':' (ordem alfabética)'}</div>`+
+    (shown.map(entryHTML).join('')||'<div class="empty">Nada encontrado no dicionário.</div>')+
+    (r.length>DN?'<div class="row"><button data-more="1">Mostrar mais</button></div>':'')+
+    (!r.length&&DQ.trim()&&!DREV?`<div class="row"><button id="lookup" class="primary">Consultar "${esc(DQ.trim())}" ${SAMPLE?'com o Claude':'no tradutor'}</button></div>`:'');
+}
+function noteHTML(i){
+  return `<div class="note" style="--c:${color(i.l)}"><div class="b" data-edit="${i.id}"><div class="w">${esc(i.w)} <span class="pp">${esc(i.p)}</span></div><div>${esc(i.t)}</div>${i.x?`<div class="x">${esc(i.x)}</div>`:''}</div><button data-say="${esc(i.w)}" data-l="${i.l}">🔊</button></div>`;
+}
+function fillNotes(){
+  const q=Q.toLowerCase();
+  const l=S.items.filter(i=>(NF==='all'||i.l===NF)&&(!q||[i.w,i.p,i.t,i.x].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>a.l===b.l?a.w.localeCompare(b.w,undefined,{sensitivity:'base'}):Object.keys(LANGS).indexOf(a.l)-Object.keys(LANGS).indexOf(b.l));
+  $('#nl').innerHTML=(l.length?l.map(noteHTML).join(''):'<div class="empty">Nenhuma palavra salva. Procure no Dicionário e toque em ＋.</div>')
+    +(S.items.length?'<div class="row"><button id="clr" class="danger">Esvaziar palavras salvas'+(NF==='all'?'':' ('+LANGS[NF].n+')')+'</button></div>':'');
+}
+let LKR=null;
+function lkHTML(){
+  const r=LKR;if(!r)return'';
+  if(r.err)return `<div class="lk">${esc(r.err)}</div>`;
+  return `<div class="lk" style="border-color:${color(r.l)}"><div class="w">${esc(r.w)} <span class="pp">${esc(r.p)}</span></div>
+  ${r.c?`<div class="x" style="color:var(--mut);font-size:13px">${esc(r.c)}</div>`:''}
+  <div style="margin:6px 0">${esc(r.t)}</div>
+  ${r.ex?`<div class="x" style="color:var(--mut);font-size:13px">${esc(r.ex)}${r.ext?' — '+esc(r.ext):''}</div>`:''}
+  <div class="row"><button data-say="${esc(r.w)}" data-l="${r.l}">🔊 Ouvir</button><button class="primary" id="savelk">Salvar</button></div></div>`;
+}
+async function lookup(){
+  const w=(DQ||'').trim();if(!w)return;
+  const l=DL;
+  const box=$('#lk');box.innerHTML='<div class="msg">Consultando...</div>';
+  try{
+    let r=null;
+    if(SAMPLE){
+      try{
+        const x=await SAMPLE(`Dicionário ${LANGS[l].n} → português do Brasil. Palavra: "${w}".
+Responda SOMENTE com JSON válido, sem texto fora dele:
+{"w":"a palavra na forma de dicionário (ou a própria palavra)","p":"pronúncia aproximada em letras do português (vazio para russo)","c":"classe gramatical em português","t":["tradução 1","tradução 2"],"e":"frase curta de exemplo no idioma","et":"tradução da frase"}
+Se a palavra não existir nesse idioma, responda {"erro":"palavra não encontrada"}.`,{modelTier:'quick'});
+        r=parseJ(x.text);
+      }catch(e){if(!e||(e.code!=='not_granted'&&!(e instanceof SyntaxError)))throw e}
+    }
+    if(!r){r={w,p:'',t:[await gt(w,l)]}}
+    if(r.erro){LKR={err:r.erro,l};box.innerHTML=lkHTML();return}
+    const word=r.w||w;
+    LKR={l,w:word,p:l==='ru'?tr(word):(r.p||''),c:r.c||'',t:[].concat(r.t||[]).join('; '),ex:r.e||'',ext:r.et||''};
+  }catch(e){LKR={err:'Não consegui consultar ('+(e&&e.message||e&&e.code||'erro')+'). Aqui no Claude a consulta usa o próprio Claude; no site hospedado usa um tradutor gratuito e precisa de internet.',l}}
+  box.innerHTML=lkHTML();
+}
+function vSet(){
+  const vr=Object.keys(LANGS).map(l=>{const v=voiceFor(l);return `<div class="vrow"><span style="color:${color(l)}">${LANGS[l].n}: ${v?'✓ '+esc(v.name):TTS?'sem voz no aparelho (usa a voz do Claude)':'✗ sem voz instalada'}</span><button data-say="${l==='ru'?'привет':l==='fr'?'bonjour':'hello'}" data-l="${l}">Testar</button></div>`}).join('');
+  return `<h3>Vozes</h3>${vr}
+  <h3>Google Drive</h3>
+  <label class="msg">Client ID (tipo Web). Adicione a origem do site em "Origens JavaScript autorizadas".</label>
+  <input id="cid" placeholder="xxxx.apps.googleusercontent.com" value="${esc(cfg.cid||'')}">
+  <div class="row"><button id="scid">Salvar ID</button><button class="primary" id="sync">Sincronizar</button></div>
+  <div class="msg" id="st">${cfg.last?'Última sincronização: '+new Date(cfg.last).toLocaleString('pt-BR'):''}</div>
+  <h3>Backup</h3>
+  <div class="row"><button id="exp">Exportar JSON</button><button id="imp">Importar JSON</button></div>
+  <input type="file" id="file" accept=".json,application/json" style="display:none">
+  <div class="msg">Dicionários: FreeDict (eng-por, fra-por, rus-por), licenças livres, a partir do Wiktionary e outras fontes abertas. freedict.org</div>
+  <div class="msg">${S.items.length} palavras salvas.</div>`;
+}
+function render(){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===V));
+  $('#app').innerHTML=V==='learn'?vLearn():V==='notes'?vNotes():vSet();
+  if(V==='learn'&&ST===3)showOut();
+  if(V==='learn'&&ST===4)fillPh();
+  if(V==='notes'){DM==='dict'?initDict():fillNotes()}
+}
+
+/* ---------- modal ---------- */
+let EDIT=null;
+function openNote(n){
+  EDIT=n.id||null;
+  $('#fl').innerHTML=Object.keys(LANGS).map(l=>`<option value="${l}">${LANGS[l].n}</option>`).join('');
+  $('#fl').value=n.l||L;$('#fw').value=n.w||'';$('#fp').value=n.p||'';$('#ft').value=n.t||'';$('#fx').value=n.x||'';
+  $('#mt').textContent=EDIT?'Editar palavra':'Salvar no dicionário';
+  $('#fd').style.display=EDIT?'':'none';
+  $('#modal').classList.add('show');
+}
+const closeNote=()=>$('#modal').classList.remove('show');
+$('#fc').onclick=closeNote;
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeNote()});
+$('#ftr').onclick=()=>{$('#fp').value=tr($('#fw').value)};
+$('#fsay').onclick=()=>say($('#fw').value,$('#fl').value);
+$('#fs').onclick=()=>{
+  const w=$('#fw').value.trim();if(!w){$('#fw').focus();return}
+  const o={l:$('#fl').value,w,p:$('#fp').value.trim(),t:$('#ft').value.trim(),x:$('#fx').value.trim(),d:Date.now()};
+  if(EDIT){const i=S.items.find(x=>x.id===EDIT);if(i)Object.assign(i,o)}else S.items.push({id:uid(),...o});
+  save();closeNote();render();
+};
+$('#fd').onclick=()=>{
+  if(!EDIT)return;
+  S.items=S.items.filter(i=>i.id!==EDIT);S.del.push({id:EDIT,at:Date.now()});
+  save();closeNote();render();
+};
+
+/* ---------- itens do usuário nas lições ---------- */
+let CE=null,CL=0;
+function openC(c){
+  CE=c.id||null;if(!CE)CL=c.ls;
+  $('#cg').value=c.g||'';$('#cp').value=c.p||'';$('#cx').value=(c.ex||[]).map(e=>e[0]+' = '+e[1]).join('\n');
+  $('#cd').style.display=CE?'':'none';$('#cmodal').classList.add('show');
+}
+const closeC=()=>$('#cmodal').classList.remove('show');
+$('#cc').onclick=closeC;
+$('#cmodal').addEventListener('click',e=>{if(e.target.id==='cmodal')closeC()});
+$('#cs').onclick=()=>{
+  const g=$('#cg').value.trim();if(!g){$('#cg').focus();return}
+  const ex=$('#cx').value.split('\n').map(x=>x.split('=')).map(a=>[(a[0]||'').trim(),(a.slice(1).join('=')||'').trim()]).filter(a=>a[0]);
+  const o={g,p:$('#cp').value.trim(),ex,d:Date.now()};
+  if(CE){const i=S.cust.find(x=>x.id===CE);if(i)Object.assign(i,o)}else S.cust.push({id:uid(),l:L,ls:CL,...o});
+  save();closeC();render();
+};
+$('#cd').onclick=()=>{if(!CE)return;S.cust=S.cust.filter(i=>i.id!==CE);S.del.push({id:CE,at:Date.now()});save();closeC();render()};
+
+/* ---------- tradução ---------- */
+const parseJ=t=>{const a=t.indexOf('{'),b=t.lastIndexOf('}');return JSON.parse(t.slice(a,b+1))};
+async function viaSample(l,lines,need,prog){
+  const out={lines:[],words:{}},CH=18,done=new Set();
+  for(let a=0;a<lines.length;a+=CH){
+    const chunk=lines.slice(a,a+CH);
+    const wl=[...new Set(chunk.flatMap(s=>s.match(WRE)||[]).map(w=>w.toLowerCase()))].filter(w=>need.has(w)&&!done.has(w));
+    const prompt=`Idioma do texto: ${LANGS[l].n}. Traduza para português do Brasil.
+Responda SOMENTE com JSON válido, sem texto antes ou depois, neste formato:
+{"lines":["tradução da linha 1","..."],"words":{"palavra":{"t":"tradução curta no contexto","p":"pronúncia aproximada"}}}
+Regras:
+- "lines" tem exatamente ${chunk.length} itens, na ordem das linhas abaixo (linha vazia vira "").
+- "words" tem uma entrada para cada palavra da lista, com a chave igual à palavra da lista.
+- "p" é como um brasileiro leria o som da palavra, em letras do português (ex.: think -> "tink", through -> "thru", night -> "nait", chat -> "xá"). Para russo, deixe "p" vazio.
+- "t" tem 1 a 3 palavras, no sentido que a palavra tem no texto.
+Linhas:
+${chunk.map((s,i)=>(i+1)+': '+s).join('\n')}
+Palavras: ${wl.join(', ')||'(nenhuma)'}`;
+    const r=await SAMPLE(prompt,{modelTier:'quick'});
+    const j=parseJ(r.text);
+    chunk.forEach((_,i)=>{out.lines[a+i]=(j.lines&&j.lines[i])||''});
+    Object.entries(j.words||{}).forEach(([k,v])=>{out.words[k.toLowerCase()]=v;done.add(k.toLowerCase())});
+    prog(Math.min(a+CH,lines.length),lines.length);
+  }
+  return out;
+}
+async function gt(q,sl){
+  const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl='+sl+'&tl=pt&dt=t&q='+encodeURIComponent(q));
+  if(!r.ok)throw new Error('tradutor '+r.status);
+  const j=await r.json();return j[0].map(x=>x[0]).join('');
+}
+async function gtList(arr,sl){
+  if(!arr.length)return[];
+  try{const o=(await gt(arr.join('\n'),sl)).split('\n');if(o.length===arr.length)return o.map(s=>s.trim())}catch(e){if(e instanceof TypeError)throw e}
+  const res=[];for(let i=0;i<arr.length;i+=6)res.push(...await Promise.all(arr.slice(i,i+6).map(a=>gt(a,sl).catch(()=>''))));
+  return res;
+}
+async function viaGoogle(l,lines,need){
+  const idx=lines.map((s,i)=>s?i:-1).filter(i=>i>=0);
+  const tl=await gtList(idx.map(i=>lines[i]),l);
+  const out={lines:lines.map(()=>''),words:{}};idx.forEach((i,k)=>out.lines[i]=tl[k]||'');
+  const ws=[...need],tw=await gtList(ws,l);ws.forEach((w,k)=>{if(tw[k])out.words[w]={t:tw[k],p:''}});
+  return out;
+}
+async function translateAll(l,lines,need,prog){
+  if(SAMPLE){try{return await viaSample(l,lines,need,prog)}catch(e){if(!e||(e.code!=='not_granted'&&!(e instanceof SyntaxError)))throw e}}
+  return await viaGoogle(l,lines,need);
+}
+
+/* ---------- leitor ---------- */
+function showOut(){
+  const txt=READ[L];if(!txt||!$('#out'))return;
+  const tl=LAST[L]&&LAST[L].txt===txt?LAST[L].lines:null;
+  $('#out').innerHTML=txt.split(/\n/).map((line,n)=>{
+    if(!line.trim())return'';
+    const html=line.split(/([\p{L}][\p{L}'’\-]*)/u).map((s,i)=>{
+      if(i%2===0)return esc(s);
+      return `<span class="tok ${findItem(L,s)?'known':''}" data-w="${esc(s)}" data-x="${esc(line)}">${esc(s)}</span>`;
+    }).join('');
+    return `<p class="line">${html}</p>${tl&&tl[n]?`<div class="trl">${esc(tl[n])}</div>`:''}`;
+  }).join('');
+}
+const cachedW=(l,w)=>LAST[l]&&LAST[l].words&&LAST[l].words[w.toLowerCase()];
+async function breakText(){
+  const txt=$('#txt').value;READ[L]=txt;
+  const lines=txt.split(/\n/).map(s=>s.trim());
+  const uniq=[...new Set(lines.flatMap(s=>s.match(WRE)||[]).map(w=>w.toLowerCase()))];
+  const need=new Set(uniq.filter(w=>{const it=findItem(L,w);return!(it&&it.t)&&!cachedW(L,w)}));
+  const cached=LAST[L]&&LAST[L].txt===txt;
+  showOut();
+  if(cached&&!need.size){$('#tst').textContent='Tudo já traduzido.';return}
+  const btn=$('#brk');btn.disabled=true;$('#tst').textContent='Traduzindo...';
+  try{
+    const r=await translateAll(L,lines,need,(a,b)=>{const t=$('#tst');if(t)t.textContent='Traduzindo... '+a+'/'+b+' linhas'});
+    const prev=(LAST[L]&&LAST[L].words)||{};
+    need.forEach(w=>{const v=r.words[w];if(v&&v.t)prev[w]={t:v.t,p:L==='ru'?tr(w):(v.p||'')}});
+    LAST[L]={txt,lines:r.lines,words:prev};saveLast();
+    showOut();
+    const t=$('#tst');if(t)t.textContent='Pronto. Toque numa palavra para ver a tradução e, se quiser, salvar no Dicionário.';
+  }catch(e){
+    const t=$('#tst');
+    if(t)t.textContent=(e&&e.code==='not_granted')?'A tradução pelo Claude foi negada. Libere e tente de novo.':'Não consegui traduzir ('+(e&&e.message||e&&e.code||'erro')+'). Aqui no Claude a tradução usa o próprio Claude; no site hospedado ela usa um tradutor gratuito e precisa de internet.';
+  }
+  const b2=$('#brk');if(b2)b2.disabled=false;
+}
+
+/* ---------- banco de frases ---------- */
+let PE=null,PQ='';
+function vPhrases(){
+  return `<div class="msg">Caderneta de ${LANGS[L].n}: guarde frases, palavras e anotações como quiser.</div>
+  <textarea id="phx" placeholder="Escreva aqui em ${LANGS[L].n}"></textarea>
+  <input id="pht" placeholder="Tradução ou nota (opcional)" style="margin-top:6px" autocomplete="off">
+  <div class="row"><button id="phc" style="display:none">Cancelar</button><button id="phd" class="danger" style="display:none">Excluir</button><button id="phs" class="primary">Salvar</button></div>
+  <input id="phq" placeholder="Buscar na caderneta" value="${esc(PQ)}" style="margin-top:12px" autocomplete="off"><div id="phl"></div>`;
+}
+function phBtns(){const e=!!PE;$('#phc').style.display=e?'':'none';$('#phd').style.display=e?'':'none';$('#phs').textContent=e?'Atualizar':'Salvar'}
+function phReset(){PE=null;$('#phx').value='';$('#pht').value='';phBtns()}
+function fillPh(){
+  const box=$('#phl');if(!box)return;
+  const q=PQ.toLowerCase();
+  const l=S.ph.filter(p=>p.l===L&&(!q||(p.x+' '+(p.t||'')).toLowerCase().includes(q))).sort((a,b)=>(b.d||0)-(a.d||0));
+  box.innerHTML=l.length?l.map(p=>`<div class="note" style="--c:${color(L)}"><div class="b" data-phe="${p.id}"><div class="w" style="font-size:16px;white-space:pre-wrap">${esc(p.x)}</div>${p.t?`<div class="x" style="white-space:pre-wrap">${esc(p.t)}</div>`:''}</div><button data-say="${esc(p.x)}" data-l="${L}">🔊</button></div>`).join(''):'<div class="empty">Nada na caderneta ainda.</div>';
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,.g,.tok,[data-edit],[data-phe]');if(!t)return;
+  const d=t.dataset;
+  if(d.v){V=d.v;render();window.scrollTo(0,0);return}
+  if(d.lang){L=d.lang;render();return}
+  if(d.st){ST=+d.st;render();return}
+  if(d.nf){NF=d.nf;render();return}
+  if(d.addl!==undefined){openC({ls:+d.addl});return}
+  if(d.editc){const c=S.cust.find(x=>x.id===d.editc);if(c)openC(c);return}
+  if(d.dm){DM=d.dm;LKR=null;render();return}
+  if(d.dl){DL=d.dl;DN=60;LKR=null;render();return}
+  if(d.rev){DREV=!DREV;DN=60;render();return}
+  if(d.more){DN+=60;fillDict();return}
+  if(d.phe){const p=S.ph.find(x=>x.id===d.phe);if(p){PE=p.id;$('#phx').value=p.x;$('#pht').value=p.t||'';phBtns();$('#phx').focus()}return}
+  if(d.syc){SYC=d.syc;$('#sylbox').innerHTML=sylBox();return}
+  if(t.classList.contains('tok')){
+    say(d.w,L);const it=findItem(L,d.w),cw=cachedW(L,d.w);
+    if(it)openNote(it);else openNote({l:L,w:d.w,p:cw?cw.p:(L==='ru'?tr(d.w):''),t:cw?cw.t:'',x:d.x});
+    return}
+  if(t.classList.contains('add')){
+    const it=findItem(d.l,d.w);
+    if(it)openNote(it);else openNote({l:d.l,w:d.w,p:d.l==='ru'?tr(d.w):'',t:d.t});
+    return}
+  if(d.say!==undefined){say(d.say,d.l);return}
+  if(d.edit){const i=S.items.find(x=>x.id===d.edit);if(i)openNote(i);return}
+  switch(t.id){
+    case'brk':breakText();break;
+    case'lookup':lookup();break;
+    case'phs':{const x=$('#phx').value.trim();if(!x){$('#phx').focus();break}const tt=$('#pht').value.trim();
+      if(PE){const p=S.ph.find(y=>y.id===PE);if(p){p.x=x;p.t=tt;p.d=Date.now()}}else S.ph.push({id:uid(),l:L,x,t:tt,d:Date.now()});
+      save();phReset();fillPh();break}
+    case'phd':if(PE){S.ph=S.ph.filter(y=>y.id!==PE);S.del.push({id:PE,at:Date.now()});save();phReset();fillPh()}break;
+    case'phc':phReset();break;
+    case'savelk':if(LKR&&!LKR.err){const it=findItem(LKR.l,LKR.w);if(it){it.t=LKR.t;it.p=LKR.p||it.p;it.d=Date.now()}else S.items.push({id:uid(),l:LKR.l,w:LKR.w,p:LKR.p,t:LKR.t,x:LKR.ex,d:Date.now()});save();LKR=null;$('#lk').innerHTML='';toast('Salvo em Minhas palavras.')}break;
+    case'clr':if(t.dataset.arm){const rm=S.items.filter(i=>NF==='all'||i.l===NF);rm.forEach(i=>S.del.push({id:i.id,at:Date.now()}));S.items=S.items.filter(i=>!rm.includes(i));save();render()}else{t.dataset.arm=1;t.textContent='Toque de novo para apagar';setTimeout(()=>{if(t.isConnected){delete t.dataset.arm;fillNotes()}},4000)}break;
+    case'newnote':openNote({l:NF==='all'?L:NF});break;
+    case'scid':cfg.cid=$('#cid').value.trim();try{localStorage.setItem('polyglota-cfg',JSON.stringify(cfg))}catch(_){}setSt('Client ID salvo.');break;
+    case'sync':case'hsync':doSync();break;
+    case'exp':exportJson();break;
+    case'imp':$('#file').click();break;
+  }
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='q'){Q=e.target.value;fillNotes()}
+  if(e.target.id==='dq'){DQ=e.target.value;DN=60;fillDict()}
+  if(e.target.id==='phq'){PQ=e.target.value;fillPh()}
+});
+
+document.addEventListener('change',e=>{
+  if(e.target.id==='file'&&e.target.files[0]){
+    const r=new FileReader();r.onload=()=>{try{merge(JSON.parse(r.result));render();setSt('Importado.')}catch(_){setSt('Arquivo inválido.')}};r.readAsText(e.target.files[0]);
+  }
+});
+function setSt(m){const s=$('#st');if(s)s.textContent=m;else toast(m)}
+function exportJson(){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));
+  a.download='polyglota-backup.json';document.body.appendChild(a);a.click();a.remove();
+}
+
+/* ---------- sincronia com o Drive ---------- */
+function merge(r){
+  const m=new Map();[...S.items,...(r.items||[])].forEach(i=>{const o=m.get(i.id);if(!o||(i.d||0)>(o.d||0))m.set(i.id,i)});
+  const dl=new Map();[...S.del,...(r.del||[])].forEach(x=>{const o=dl.get(x.id);if(!o||x.at>o.at)dl.set(x.id,x)});
+  S.items=[...m.values()].filter(i=>{const x=dl.get(i.id);return!x||x.at<(i.d||0)});
+  const cm=new Map();[...(S.cust||[]),...(r.cust||[])].forEach(i=>{const o=cm.get(i.id);if(!o||(i.d||0)>(o.d||0))cm.set(i.id,i)});
+  S.cust=[...cm.values()].filter(i=>{const x=dl.get(i.id);return!x||x.at<(i.d||0)});
+  const pm=new Map();[...(S.ph||[]),...(r.ph||[])].forEach(i=>{const o=pm.get(i.id);if(!o||(i.d||0)>(o.d||0))pm.set(i.id,i)});
+  S.ph=[...pm.values()].filter(i=>{const x=dl.get(i.id);return!x||x.at<(i.d||0)});
+  S.del=[...dl.values()];S.prog={...(r.prog||{}),...S.prog};save();
+}
+async function gis(){
+  if(window.google&&google.accounts&&google.accounts.oauth2)return;
+  await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>no(new Error('Sem acesso ao Google'));document.head.appendChild(s)});
+}
+function getToken(){return new Promise((ok,no)=>{
+  const c=google.accounts.oauth2.initTokenClient({client_id:cfg.cid,scope:'https://www.googleapis.com/auth/drive.file',
+    callback:r=>r.error?no(new Error(r.error)):ok(r.access_token),error_callback:e=>no(new Error(e.type||'login cancelado'))});
+  c.requestAccessToken();
+})}
+function authRedirect(){
+  const ru=location.origin+location.pathname;
+  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:cfg.cid,redirect_uri:ru,response_type:'token',scope:'https://www.googleapis.com/auth/drive.file',state:'pgl',include_granted_scopes:'true'});
+}
+async function doSync(pre){
+  if(!cfg.cid){V='set';render();setSt('Cole o Client ID e toque em Salvar ID primeiro.');return}
+  try{
+    setSt('Conectando...');
+    let tok=pre;
+    if(!tok){
+      if(navigator.standalone===true){authRedirect();return}
+      try{await gis();tok=await getToken()}catch(e){if(/popup/i.test(String(e&&e.message))){authRedirect();return}throw e}
+    }
+    const api=async(u,o={})=>{const r=await fetch(u,{...o,headers:{Authorization:'Bearer '+tok,...(o.headers||{})}});if(!r.ok)throw new Error('Drive '+r.status);return r};
+    const q=encodeURIComponent("name='polyglota.json' and trashed=false");
+    const f=await(await api('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id)')).json();
+    const id=f.files[0]&&f.files[0].id;
+    if(id){setSt('Baixando...');merge(await(await api('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media')).json())}
+    setSt('Enviando...');
+    if(id){await api('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)})}
+    else{
+      const b='pgl'+Date.now();
+      const body=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:'polyglota.json',mimeType:'application/json'})}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(S)}\r\n--${b}--`;
+      await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body});
+    }
+    cfg.last=Date.now();try{localStorage.setItem('polyglota-cfg',JSON.stringify(cfg))}catch(_){}
+    setSt('Sincronizado em '+new Date().toLocaleString('pt-BR'));
+    if(V==='set'||V==='notes'||V==='learn')render();
+  }catch(err){setSt('Erro: '+err.message)}
+}
+
+/* ---------- início ---------- */
+render();
+{const m=location.hash.match(/access_token=([^&]+)/);if(m){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}V='set';render();doSync(decodeURIComponent(m[1]))}}
+try{if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')}catch(e){}
+</script>
+</body>
+</html>
