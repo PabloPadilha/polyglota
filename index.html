@@ -259,8 +259,14 @@ const voiceFor=l=>{const want=LANGS[l].v.toLowerCase(),p=want.slice(0,2);const n
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(TT);TT=setTimeout(()=>t.classList.remove('show'),7000)}
 async function say(t,l){
   t=String(t).replace(/́/g,'');
+  loadV();
   const v=voiceFor(l);
-  if(v){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=.85;speechSynthesis.speak(u);return}catch(e){}}
+  try{
+    const ss=speechSynthesis;if(ss.speaking||ss.pending)ss.cancel();
+    const u=new SpeechSynthesisUtterance(t);u.lang=v?v.lang:LANGS[l].v;if(v)u.voice=v;u.rate=.85;u.volume=1;
+    if(v||/iPhone|iPad/.test(navigator.userAgent)){if(ss.paused)ss.resume();ss.speak(u);if(v)return;
+      if(!TTS){toast('Sem voz de '+LANGS[l].n+' no iPhone. Baixe em Ajustes > Acessibilidade > Conteúdo Falado > Vozes. Confira também se o modo silencioso está desligado.');return}}
+  }catch(e){}
   if(TTS){try{await TTS.speak(t,{language:LANGS[l].v,rate:.9});return}catch(e){if(e&&e.code==='busy')return}}
   toast('Este aparelho não tem voz de '+LANGS[l].n+'. Instale em Configurações > Hora e idioma > Fala > Adicionar vozes (Windows) ou em Saída de texto para voz (Android).');
 }
@@ -657,7 +663,7 @@ function getToken(){return new Promise((ok,no)=>{
   c.requestAccessToken();
 })}
 function authRedirect(){
-  const ru=location.origin+location.pathname;
+  const ru=location.origin+location.pathname.replace(/index\.html$/,'');
   location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:cfg.cid,redirect_uri:ru,response_type:'token',scope:'https://www.googleapis.com/auth/drive.file',state:'pgl',include_granted_scopes:'true'});
 }
 async function doSync(pre){
