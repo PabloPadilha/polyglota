@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
 <title>Polyglota</title>
-<meta name="claude:search" content="Polyglota é um mini app de idiomas para celular. Ensina inglês, francês e russo pela fônica: alfabeto e sons, depois sílabas e combinações, depois textos e músicas reais. Dá para anotar palavras com pronúncia, tradução e contexto, ouvir a voz do aparelho e sincronizar com o Google Drive. Visual escuro e simples, parecido com um caderno de estudos.">
+<meta name="claude:search" content="Polyglota é um mini app de idiomas para celular. Ensina inglês, francês, russo e espanhol pela fônica: alfabeto e sons, depois sílabas e combinações, depois textos e músicas reais. Dá para anotar palavras com pronúncia, tradução e contexto, ouvir a voz do aparelho e sincronizar com o Google Drive. Visual escuro e simples, parecido com um caderno de estudos.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -117,7 +117,7 @@ details.les[open]>summary{color:var(--ac)}
 </div></div>
 
 <script>
-const LANGS={ru:{n:'Russo',v:'ru-RU',c:'#ef4444'},fr:{n:'Francês',v:'fr-FR',c:'#a855f7'},en:{n:'Inglês',v:'en-US',c:'#3b82f6'}};
+const LANGS={ru:{n:'Russo',v:'ru-RU',c:'#ef4444'},fr:{n:'Francês',v:'fr-FR',c:'#a855f7'},en:{n:'Inglês',v:'en-US',c:'#3b82f6'},es:{n:'Espanhol',v:'es-ES',c:'#f59e0b'}};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -191,6 +191,21 @@ const FR=[
 {g:'consoante final',p:'quase sempre muda (exceto c, r, f, l)',ex:[['petit','pequeno'],['trop','demais'],['vous','vocês']]},
 {g:'liaison',p:'a consoante final muda soa antes de vogal',ex:[['les amis','os amigos'],['vous avez','vocês têm']]}
 ];
+const AL_ES=`a,a,árbol,árvore;b,be,boca,boca;c,ce,casa,casa;d,de,dedo,dedo;e,e,escuela,escola;f,efe,fuego,fogo;g,ge,gato,gato;h,hache (muda),hola,olá;i,i,isla,ilha;j,jota,jamón,presunto;k,ka,kilo,quilo;l,ele,luna,lua;m,eme,mano,mão;n,ene,noche,noite;ñ,eñe,niño,menino;o,o,ojo,olho;p,pe,perro,cachorro;q,cu,queso,queijo;r,erre,ratón,rato;s,ese,sol,sol;t,te,taza,xícara;u,u,uva,uva;v,uve (soa como b),vaca,vaca;w,uve doble,wifi,wi-fi;x,equis,taxi,táxi;y,ye,yo,eu;z,zeta,zapato,sapato`.split(';').map(x=>x.split(',')).map(r=>({g:r[0].toUpperCase()+r[0],p:r[1],say:r[1].split(' (')[0],ex:[[r[2],r[3]]]}));
+const ES=[
+{g:'e / o',p:'sempre fechadas ou médias, nunca reduzem: o final não vira "u"',ex:[['leche','leite'],['todo','tudo']]},
+{g:'vogais sem nasal',p:'vogal antes de m/n não fica tão nasal quanto em português',ex:[['pan','pão'],['campo','campo']]},
+{g:'j / ge / gi',p:'"rr" soprado, da garganta',ex:[['jefe','chefe'],['gente','gente']]},
+{g:'ll / y',p:'"i" ou "dj" (varia por país)',ex:[['calle','rua'],['ayer','ontem']]},
+{g:'ñ',p:'"nh"',ex:[['año','ano'],['mañana','manhã']]},
+{g:'ch',p:'"tch"',ex:[['chico','menino'],['noche','noite']]},
+{g:'r / rr',p:'r simples é fraco; rr e r inicial vibram forte',ex:[['pero','mas'],['perro','cachorro']]},
+{g:'h',p:'nunca soa',ex:[['hombre','homem'],['hijo','filho']]},
+{g:'que / qui',p:'"ke" e "ki", o u não soa',ex:[['queso','queijo'],['quince','quinze']]},
+{g:'z / ce / ci',p:'"s" na América Latina; na Espanha, língua entre os dentes',ex:[['zapato','sapato'],['cielo','céu']]},
+{g:'d / t antes de i, e',p:'não viram "dji" nem "tchi"',ex:[['día','dia'],['tío','tio']]},
+{g:'l final',p:'continua "l", não vira "u"',ex:[['sol','sol'],['mil','mil']]}
+];
 const EN=[
 {g:'th (fraco)',p:'língua entre os dentes, "s" soprado',ex:[['think','pensar'],['three','três']]},
 {g:'th (forte)',p:'língua entre os dentes, "z" vibrado',ex:[['this','isto'],['mother','mãe']]},
@@ -244,6 +259,11 @@ fr:[
  {t:'Consoantes diferentes',d:'Letras e grupos que soam diferente do português.',items:pick(FR,['ch','j / ge / gi','gn','qu','ç','r','ill'])},
  {t:'Letras mudas e ligação',d:'Muita letra escrita não é falada.',items:pick(FR,['h','consoante final','liaison'])}
 ],
+es:[
+ {t:'Vogais',d:'Cinco sons claros e estáveis.',items:pick(ES,['e / o','vogais sem nasal'])},
+ {t:'Consoantes diferentes',d:'Onde o espanhol mais se afasta do português.',items:pick(ES,['j / ge / gi','ll / y','ñ','ch','r / rr','z / ce / ci'])},
+ {t:'Armadilhas de brasileiro',d:'Hábitos do português que mudam o som.',items:pick(ES,['h','que / qui','d / t antes de i, e','l final'])}
+],
 en:[
  {t:'Consoantes que mudam',d:'Grupos de letras com som próprio.',items:pick(EN,['th (fraco)','th (forte)','sh','ch','ph','kn / wr'])},
  {t:'Vogais longas e ditongos',d:'Duas letras viram um som só.',items:pick(EN,['ee / ea','oo','igh','e mudo (a_e, i_e, o_e)','ow / ou'])},
@@ -273,7 +293,7 @@ async function say(t,l){
 (async()=>{try{if(window.claude&&claude.use){TTS=await claude.use('tts');SAMPLE=await claude.use('sample')}}catch(e){}})();
 
 /* ---------- interface ---------- */
-let V='learn',L='ru',ST=1,NF='all',Q='',SYC='м',READ={ru:'',fr:'',en:''};
+let V='learn',L='ru',ST=1,NF='all',Q='',SYC='м',READ={ru:'',fr:'',en:'',es:''};
 let LAST={};try{LAST=JSON.parse(localStorage.getItem('polyglota-last')||'{}')}catch(e){}
 const saveLast=()=>{try{localStorage.setItem('polyglota-last',JSON.stringify(LAST))}catch(e){}};
 const color=l=>LANGS[l].c;
@@ -312,7 +332,7 @@ function vLearn(){
     return h;
   }
   if(ST===2){h+=vStage2();return h}
-  const cs=L==='ru'?RU:L==='fr'?AL_FR:AL_EN;
+  const cs=L==='ru'?RU:L==='fr'?AL_FR:L==='es'?AL_ES:AL_EN;
   h+=`<div class="cards">${cs.map(c=>card(c,L)).join('')}</div>`;
   return h;
 }
@@ -411,7 +431,7 @@ Se a palavra não existir nesse idioma, responda {"erro":"palavra não encontrad
   box.innerHTML=lkHTML();
 }
 function vSet(){
-  const vr=Object.keys(LANGS).map(l=>{const v=voiceFor(l);return `<div class="vrow"><span style="color:${color(l)}">${LANGS[l].n}: ${v?'✓ '+esc(v.name):TTS?'sem voz no aparelho (usa a voz do Claude)':'✗ sem voz instalada'}</span><button data-say="${l==='ru'?'привет':l==='fr'?'bonjour':'hello'}" data-l="${l}">Testar</button></div>`}).join('');
+  const vr=Object.keys(LANGS).map(l=>{const v=voiceFor(l);return `<div class="vrow"><span style="color:${color(l)}">${LANGS[l].n}: ${v?'✓ '+esc(v.name):TTS?'sem voz no aparelho (usa a voz do Claude)':'✗ sem voz instalada'}</span><button data-say="${l==='ru'?'привет':l==='fr'?'bonjour':l==='es'?'hola':'hello'}" data-l="${l}">Testar</button></div>`}).join('');
   return `<h3>Vozes</h3>${vr}
   <h3>Google Drive</h3>
   <label class="msg">Client ID (tipo Web). Adicione a origem do site em "Origens JavaScript autorizadas".</label>
@@ -421,7 +441,7 @@ function vSet(){
   <h3>Backup</h3>
   <div class="row"><button id="exp">Exportar JSON</button><button id="imp">Importar JSON</button></div>
   <input type="file" id="file" accept=".json,application/json" style="display:none">
-  <div class="msg">Dicionários: FreeDict (eng-por, fra-por, rus-por), licenças livres, a partir do Wiktionary e outras fontes abertas. freedict.org</div>
+  <div class="msg">Dicionários: FreeDict (eng-por, fra-por, rus-por, spa-por, por-spa), licenças livres, a partir do Wiktionary e outras fontes abertas. freedict.org</div>
   <div class="msg">${S.items.length} palavras salvas.</div>`;
 }
 function render(){
