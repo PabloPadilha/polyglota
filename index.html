@@ -124,7 +124,8 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 /* ---------- dados do usuário ---------- */
 function load(){try{const j=JSON.parse(localStorage.getItem('polyglota-v1'));if(j&&j.items)return{items:j.items,del:j.del||[],upd:j.upd||0,prog:j.prog||{},cust:j.cust||[],ph:j.ph||[]}}catch(e){}return{items:[],del:[],upd:0,prog:{},cust:[],ph:[]}}
 let S=load();
-function save(){S.upd=Date.now();try{localStorage.setItem('polyglota-v1',JSON.stringify(S))}catch(e){}}
+function save(fromDrive){S.upd=Date.now();try{localStorage.setItem('polyglota-v1',JSON.stringify(S))}catch(e){}
+  if(!fromDrive){clearTimeout(TIMER);TIMER=setTimeout(autoSync,1500)}}
 let cfg={};try{cfg=JSON.parse(localStorage.getItem('polyglota-cfg')||'{}')}catch(e){}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
@@ -663,7 +664,7 @@ function exportJson(){
 }
 
 /* ---------- sincronia com o Drive ---------- */
-function merge(r){
+function merge(r,fromDrive){
   const m=new Map();[...S.items,...(r.items||[])].forEach(i=>{const o=m.get(i.id);if(!o||(i.d||0)>(o.d||0))m.set(i.id,i)});
   const dl=new Map();[...S.del,...(r.del||[])].forEach(x=>{const o=dl.get(x.id);if(!o||x.at>o.at)dl.set(x.id,x)});
   S.items=[...m.values()].filter(i=>{const x=dl.get(i.id);return!x||x.at<(i.d||0)});
@@ -671,7 +672,7 @@ function merge(r){
   S.cust=[...cm.values()].filter(i=>{const x=dl.get(i.id);return!x||x.at<(i.d||0)});
   const pm=new Map();[...(S.ph||[]),...(r.ph||[])].forEach(i=>{const o=pm.get(i.id);if(!o||(i.d||0)>(o.d||0))pm.set(i.id,i)});
   S.ph=[...pm.values()].filter(i=>{const x=dl.get(i.id);return!x||x.at<(i.d||0)});
-  S.del=[...dl.values()];S.prog={...(r.prog||{}),...S.prog};save();
+  S.del=[...dl.values()];S.prog={...(r.prog||{}),...S.prog};save(fromDrive);
 }
 async function gis(){
   if(window.google&&google.accounts&&google.accounts.oauth2)return;
@@ -679,28 +680,35 @@ async function gis(){
 }
 function getToken(){return new Promise((ok,no)=>{
   const c=google.accounts.oauth2.initTokenClient({client_id:cfg.cid,scope:'https://www.googleapis.com/auth/drive.file',
-    callback:r=>r.error?no(new Error(r.error)):ok(r.access_token),error_callback:e=>no(new Error(e.type||'login cancelado'))});
+    callback:r=>{if(r.error)return no(new Error(r.error));setTok(r.access_token,r.expires_in);ok(r.access_token)},error_callback:e=>no(new Error(e.type||'login cancelado'))});
   c.requestAccessToken();
 })}
+const setTok=(t,s)=>{try{localStorage.setItem('polyglota-tok',JSON.stringify({t,exp:Date.now()+((+s||3600)-60)*1000}))}catch(e){}};
+const getTok=()=>{try{const j=JSON.parse(localStorage.getItem('polyglota-tok'));return j&&j.exp>Date.now()?j.t:null}catch(e){return null}};
+let BUSY=false,AGAIN=false,TIMER;
+function autoSync(){const t=getTok();if(t&&cfg.cid)doSync(t,true)}
 function authRedirect(){
   const ru=location.origin+location.pathname.replace(/index\.html$/,'');
   location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:cfg.cid,redirect_uri:ru,response_type:'token',scope:'https://www.googleapis.com/auth/drive.file',state:'pgl',include_granted_scopes:'true'});
 }
-async function doSync(pre){
+async function doSync(pre,quiet){
+  if(BUSY){AGAIN=true;return}
   if(!cfg.cid){V='set';render();setSt('Cole o Client ID e toque em Salvar ID primeiro.');return}
+  BUSY=true;const st=m=>{if(!quiet)setSt(m)};
   try{
-    setSt('Conectando...');
-    let tok=pre;
+    st('Conectando...');
+    let tok=pre||getTok();
     if(!tok){
       if(navigator.standalone===true){authRedirect();return}
       try{await gis();tok=await getToken()}catch(e){if(/popup/i.test(String(e&&e.message))){authRedirect();return}throw e}
     }
-    const api=async(u,o={})=>{const r=await fetch(u,{...o,headers:{Authorization:'Bearer '+tok,...(o.headers||{})}});if(!r.ok)throw new Error('Drive '+r.status);return r};
+    const api=async(u,o={})=>{const r=await fetch(u,{...o,headers:{Authorization:'Bearer '+tok,...(o.headers||{})}});if(r.status===401)try{localStorage.removeItem('polyglota-tok')}catch(e){}if(!r.ok)throw new Error('Drive '+r.status);return r};
     const q=encodeURIComponent("name='polyglota.json' and trashed=false");
-    const f=await(await api('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id)')).json();
+    const f=await(await api('https://www.googleapis.com/drive/v3/files?q='+q+'&orderBy=createdTime&fields=files(id)')).json();
     const id=f.files[0]&&f.files[0].id;
-    if(id){setSt('Baixando...');merge(await(await api('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media')).json())}
-    setSt('Enviando...');
+    if(id)st('Baixando...');
+    for(const x of f.files)merge(await(await api('https://www.googleapis.com/drive/v3/files/'+x.id+'?alt=media')).json(),true);
+    st('Enviando...');
     if(id){await api('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)})}
     else{
       const b='pgl'+Date.now();
@@ -708,14 +716,17 @@ async function doSync(pre){
       await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body});
     }
     cfg.last=Date.now();try{localStorage.setItem('polyglota-cfg',JSON.stringify(cfg))}catch(_){}
-    setSt('Sincronizado em '+new Date().toLocaleString('pt-BR'));
-    if(V==='set'||V==='notes'||V==='learn')render();
-  }catch(err){setSt('Erro: '+err.message)}
+    st('Sincronizado em '+new Date().toLocaleString('pt-BR'));
+    if(!quiet||(V==='notes'&&!document.querySelector('input:focus,textarea:focus')))render();
+    if(!quiet)toast('Sincronizado');
+  }catch(err){st('Erro: '+err.message)}
+  finally{BUSY=false;if(AGAIN){AGAIN=false;autoSync()}}
 }
 
 /* ---------- início ---------- */
 render();
-{const m=location.hash.match(/access_token=([^&]+)/);if(m){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}V='set';render();doSync(decodeURIComponent(m[1]))}}
+{const m=location.hash.match(/access_token=([^&]+)/);if(m){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}V='set';render();const h=m.input;setTok(decodeURIComponent(m[1]),(h.match(/expires_in=(\d+)/)||[])[1]);doSync(decodeURIComponent(m[1]))}else autoSync()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoSync()});
 try{if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')}catch(e){}
 </script>
 </body>
